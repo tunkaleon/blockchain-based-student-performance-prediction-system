@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="h3 mb-3">User management</h1>
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6">Add a lecturer</h2>
+  <form method="post" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><input name="username" class="form-control" placeholder="Username" required></div>
+    <div class="col-md-3"><input name="password" type="password" class="form-control" placeholder="Password (8+ characters)" minlength="8" required></div>
+    <div class="col-md-4"><input name="wallet_address" class="form-control" placeholder="MetaMask address 0x..." pattern="^0x[0-9a-fA-F]{40}$" required></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Create</button></div>
+  </form>
+</div></div>
+<table class="table">
+  <thead><tr><th>Username</th><th>Role</th><th>Wallet</th><th>Account</th><th>Blockchain authorisation</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.username }}</td><td>{{ u.role }}</td><td class="small mono">{{ u.wallet_address or '-' }}</td>
+    <td>{{ 'Active' if u.active else 'Disabled' }}</td>
+    <td>
+      {% if u.role == 'lecturer' %}
+        {{ 'Authorised' if u.chain_authorised else 'Not authorised' }}
+        {% if u.auth_tx_status == 'pending' %}<span class="badge text-bg-warning js-poll" data-kind="user" data-id="{{ u.id }}">Pending</span>{% endif %}
+      {% else %}Contract admin{% endif %}
+    </td>
+    <td class="text-end">
+      {% if u.role == 'lecturer' %}
+        {% if u.chain_authorised %}
+          <button class="btn btn-sm btn-outline-danger js-chain" data-kind="user" data-id="{{ u.id }}" data-action="revoke">Revoke on blockchain</button>
+        {% else %}
+          <button class="btn btn-sm btn-outline-primary js-chain" data-kind="user" data-id="{{ u.id }}" data-action="authorise">Authorise on blockchain</button>
+        {% endif %}
+        <form method="post" action="{{ url_for('main.toggle_user', user_id=u.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-secondary">{{ 'Disable' if u.active else 'Enable' }}</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,4 @@
+{# Blockchain status badge. Usage: {% include '_status.html' with context %} after setting status #}
+{% set colours = {'local': 'secondary', 'pending': 'warning', 'confirmed': 'success', 'failed': 'danger', 'none': 'secondary'} %}
+{% set words = {'local': 'Saved locally', 'pending': 'Pending', 'confirmed': 'Confirmed on blockchain', 'failed': 'Transaction failed', 'none': 'Not on blockchain'} %}
+<span class="badge text-bg-{{ colours.get(status, 'secondary') }}">{{ words.get(status, status) }}</span>

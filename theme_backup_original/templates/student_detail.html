@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="h3">{{ student.full_name }} <small class="text-muted">{{ student.student_number }}</small></h1>
+<p class="mb-1 small">Pseudonymous reference (this is the only student value stored on the blockchain):</p>
+<p class="mono small">{{ student.student_ref }}</p>
+<p>Student reference: {% set status = student.ref_tx_status %}{% include '_status.html' %}
+  {% if student.ref_tx_status == 'pending' %}<span class="js-poll" data-kind="student" data-id="{{ student.id }}"></span>{% endif %}
+  {% if current_user.role == 'lecturer' and student.ref_tx_status in ('local', 'failed') %}
+    <button class="btn btn-sm btn-primary js-chain" data-kind="student" data-id="{{ student.id }}">Register student on blockchain</button>
+  {% endif %}
+</p>
+
+{% if current_user.role == 'lecturer' %}
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6">Enter academic information and predict</h2>
+  <form method="post" action="{{ url_for('main.add_record', student_id=student.id) }}" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set defaults = None %}{% include '_marks_form.html' %}
+    <div class="col-12"><button class="btn btn-success">Predict and save</button></div>
+  </form>
+</div></div>
+{% endif %}
+
+<h2 class="h5">Prediction history</h2>
+<table class="table table-sm">
+  <thead><tr><th>Ver.</th><th>Date (UTC)</th><th>Att.</th><th>Assign.</th><th>CAT</th><th>Prev. exam</th><th>Prediction</th><th>Blockchain</th><th></th></tr></thead>
+  <tbody>
+  {% for r in student.records|reverse %}
+  <tr>
+    <td>v{{ r.version }}</td><td>{{ r.created_at }}</td><td>{{ r.attendance }}</td><td>{{ r.assignment_marks }}</td>
+    <td>{{ r.cat_marks }}</td><td>{{ r.previous_exam_marks }}</td>
+    <td><span class="badge text-bg-{{ 'danger' if r.prediction == 'Fail' else 'success' }}">{{ r.prediction }}</span>
+        <span class="small text-muted">{{ '%.0f'|format((r.fail_probability or 0) * 100) }}% fail</span></td>
+    <td>{% set status = r.tx_status %}{% include '_status.html' %}
+        {% if r.tx_status == 'pending' %}<span class="js-poll" data-kind="record" data-id="{{ r.id }}"></span>{% endif %}</td>
+    <td class="text-end">
+      {% if current_user.role == 'lecturer' and r.tx_status in ('local', 'failed') %}
+        <button class="btn btn-sm btn-primary js-chain" data-kind="record" data-id="{{ r.id }}"
+          {% if student.ref_tx_status != 'confirmed' %}disabled title="Register the student first"{% endif %}>Register on blockchain</button>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.record_detail', rec_id=r.id) }}">Details / verify</a>
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="text-muted">No predictions yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if current_user.role == 'lecturer' %}
+<form method="post" class="row g-2 mt-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="col-md-6"><input name="full_name" class="form-control" value="{{ student.full_name }}"></div>
+  <div class="col-md-3"><button class="btn btn-outline-secondary">Update name</button></div>
+</form>
+{% endif %}
+{% endblock %}

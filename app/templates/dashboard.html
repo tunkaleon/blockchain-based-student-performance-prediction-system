@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Overview</h1><p>Hello {{ current_user.username }}, here is how your students are doing.</p></div>
+  <a class="btn btn-outline-primary" href="{{ url_for('main.report') }}"><i class="bi bi-download me-1"></i>Export report</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label, value, colour, icon in [('Students', stats.students, 'primary', 'bi-people-fill'),
+     ('Prediction records', stats.records, 'violet', 'bi-journal-text'),
+     ('At risk (latest = Fail)', stats.at_risk, 'danger', 'bi-exclamation-triangle-fill'),
+     ('Predicted to pass', stats.pass, 'success', 'bi-emoji-smile-fill'),
+     ('Confirmed on blockchain', stats.confirmed, 'teal', 'bi-patch-check-fill'),
+     ('Not yet confirmed', stats.pending, 'warning', 'bi-hourglass-split')] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <span class="stat-icon bg-soft-{{ colour }}"><i class="bi {{ icon }}"></i></span>
+      <div class="stat-value">{{ value }}</div>
+      <div class="stat-label">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% set total = stats.at_risk + stats.pass %}
+{% set pass_pct = (stats.pass * 100 / total) if total else 0 %}
+{% set conf_pct = (stats.confirmed * 100 / stats.records) if stats.records else 0 %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Latest predictions</h2><span class="text-muted small">{{ total }} students</span></div>
+      <div class="progress progress-split"><div class="progress-bar bg-success" style="width: {{ pass_pct }}%"></div><div class="progress-bar bg-danger" style="width: {{ 100 - pass_pct if total else 0 }}%"></div></div>
+      <div class="legend"><span><i class="sw bg-success"></i>Pass {{ stats.pass }}</span><span><i class="sw bg-danger"></i>Fail {{ stats.at_risk }}</span></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Blockchain coverage</h2><span class="text-muted small">{{ '%.0f'|format(conf_pct) }}% confirmed</span></div>
+      <div class="progress progress-split"><div class="progress-bar bg-teal" style="width: {{ conf_pct }}%"></div></div>
+      <div class="legend"><span><i class="sw bg-teal"></i>Confirmed {{ stats.confirmed }}</span><span><i class="sw bg-warning"></i>Not yet {{ stats.pending }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><h2>Students who may need academic support</h2>
+    <p class="text-muted small mb-0">Predictions are early-warning indicators based on synthetic training data, not final judgements.</p></div>
+  </div>
+  <div class="table-responsive">
+  <table class="table table-modern align-middle">
+    <thead><tr><th>Student</th><th>Attendance</th><th>Assignment</th><th>CAT</th><th>Previous exam</th><th>Fail probability</th><th>Blockchain</th></tr></thead>
+    <tbody>
+    {% for r in at_risk %}
+      {% set p = (r.fail_probability or 0) * 100 %}
+      <tr>
+        <td><a class="person" href="{{ url_for('main.student_detail', student_id=r.student.id) }}"><span class="avatar sm">{{ r.student.full_name[:1]|upper }}</span><span>{{ r.student.full_name }}<small>{{ r.student.student_number }}</small></span></a></td>
+        <td>{{ r.attendance }}</td><td>{{ r.assignment_marks }}</td><td>{{ r.cat_marks }}</td><td>{{ r.previous_exam_marks }}</td>
+        <td><div class="risk"><div class="progress"><div class="progress-bar bg-danger" style="width: {{ p }}%"></div></div><span>{{ '%.0f'|format(p) }}%</span></div></td>
+        <td>{% set status = r.tx_status %}{% include '_status.html' %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty"><i class="bi bi-emoji-sunglasses"></i> No student is currently predicted to fail.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

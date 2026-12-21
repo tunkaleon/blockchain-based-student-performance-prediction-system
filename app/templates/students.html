@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Students</h1><p>{{ students|length }} student{{ '' if students|length == 1 else 's' }} found</p></div>
+  <form method="get" class="search-box"><i class="bi bi-search"></i><input name="q" value="{{ q }}" class="form-control" placeholder="Search by name or number"></form>
+</div>
+
+{% if current_user.role == 'lecturer' %}
+<div class="panel mb-4">
+  <div class="panel-head"><h2><i class="bi bi-person-plus-fill text-primary me-2"></i>Register a student</h2></div>
+  <form method="post" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><input name="student_number" class="form-control" placeholder="Student number, e.g. STU0001" required></div>
+    <div class="col-md-6"><input name="full_name" class="form-control" placeholder="Full name (fictional)" required></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1"></i>Save student</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="table-responsive">
+  <table class="table table-modern align-middle">
+    <thead><tr><th>Number</th><th>Name</th><th>Latest prediction</th><th>Student reference on blockchain</th><th></th></tr></thead>
+    <tbody>
+    {% for s in students %}
+    <tr>
+      <td class="mono-num">{{ s.student_number }}</td>
+      <td><a class="person" href="{{ url_for('main.student_detail', student_id=s.id) }}"><span class="avatar sm">{{ s.full_name[:1]|upper }}</span><span>{{ s.full_name }}</span></a></td>
+      <td>{% if s.latest_record %}<span class="pill pill-{{ 'danger' if s.latest_record.prediction == 'Fail' else 'success' }}">{{ s.latest_record.prediction }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+      <td>{% set status = s.ref_tx_status %}{% include '_status.html' %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-light" href="{{ url_for('main.student_detail', student_id=s.id) }}">Open <i class="bi bi-chevron-right"></i></a></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty"><i class="bi bi-inbox"></i> No students yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

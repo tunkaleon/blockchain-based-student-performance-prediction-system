@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block page_title %}Prediction record{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('main.student_detail', student_id=rec.student.id) }}"><i class="bi bi-arrow-left"></i> {{ rec.student.full_name }}</a>
+<div class="page-head">
+  <div><h1>Prediction record v{{ rec.version }}</h1><p>{{ rec.student.full_name }} &middot; {{ rec.student.student_number }}</p></div>
+  <span class="pill pill-lg pill-{{ 'danger' if rec.prediction == 'Fail' else 'success' }}">{{ rec.prediction }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2><i class="bi bi-clipboard-data text-primary me-2"></i>Academic data</h2></div>
+      <div class="kv">
+        <div><span>Attendance</span><strong>{{ rec.attendance }}%</strong></div>
+        <div><span>Assignment marks</span><strong>{{ rec.assignment_marks }} / 20</strong></div>
+        <div><span>CAT marks</span><strong>{{ rec.cat_marks }} / 20</strong></div>
+        <div><span>Previous exam marks</span><strong>{{ rec.previous_exam_marks }} / 60</strong></div>
+        <div><span>Prediction</span><strong>{{ rec.prediction }} ({{ '%.0f'|format((rec.fail_probability or 0) * 100) }}% probability of failing)</strong></div>
+        <div><span>Model version</span><strong>{{ rec.model_version }}</strong></div>
+        <div><span>Created (UTC)</span><strong>{{ rec.created_at }}</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2><i class="bi bi-link-45deg text-primary me-2"></i>Blockchain proof</h2></div>
+      <div class="kv">
+        <div class="stack"><span>Record ID</span><code class="hash-box">{{ rec.record_id }}</code></div>
+        <div class="stack"><span>Stored hash</span><code class="hash-box">{{ rec.record_hash }}</code></div>
+        {% if rec.previous_record_id %}<div class="stack"><span>Corrects record</span><code class="hash-box">{{ rec.previous_record_id }}</code></div>{% endif %}
+        <div><span>Blockchain</span><strong>{% set status = rec.tx_status %}{% include '_status.html' %}
+          {% if rec.tx_status == 'pending' %}<span class="js-poll" data-kind="record" data-id="{{ rec.id }}"></span>{% endif %}</strong></div>
+        {% if explorer %}<div><span>Transaction</span><strong><a href="{{ explorer }}" target="_blank" rel="noopener">{{ rec.tx_hash[:20] }}... on Etherscan <i class="bi bi-box-arrow-up-right"></i></a></strong></div>{% endif %}
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        {% if current_user.role == 'lecturer' and rec.tx_status in ('local', 'failed') %}
+          <button class="btn btn-primary js-chain" data-kind="record" data-id="{{ rec.id }}"
+            {% if rec.student.ref_tx_status != 'confirmed' %}disabled{% endif %}>Register on blockchain</button>
+        {% endif %}
+        <form method="post" action="{{ url_for('main.verify_record', rec_id=rec.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-dark"><i class="bi bi-shield-check me-1"></i>Verify integrity</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if result %}
+<div class="verify-result {{ 'ok' if result.ok else 'bad' }} mt-3">
+  <i class="bi {{ 'bi-shield-fill-check' if result.ok else 'bi-shield-fill-x' }}"></i>
+  <div class="min-w-0">
+    <strong>{{ result.message }}</strong>
+    <div class="mono small mt-2">Recomputed from database: {{ result.recomputed }}</div>
+    <div class="mono small">Registered on blockchain: {{ result.onchain or '-' }}</div>
+    <div class="small mt-2">A successful check proves the record is unchanged since registration, not that the original values were correct.</div>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.role == 'lecturer' and rec.tx_status == 'confirmed' %}
+<div class="panel mt-4">
+  <div class="panel-head"><h2><i class="bi bi-pencil-square text-warning me-2"></i>Correct this record (creates version {{ rec.version + 1 }}; the original stays on the blockchain)</h2></div>
+  <form method="post" action="{{ url_for('main.correct_record', rec_id=rec.id) }}" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set defaults = {'attendance': rec.attendance, 'assignment_marks': rec.assignment_marks, 'cat_marks': rec.cat_marks, 'previous_exam_marks': rec.previous_exam_marks} %}
+    {% include '_marks_form.html' %}
+    <div class="col-12"><button class="btn btn-warning">Save corrected version</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

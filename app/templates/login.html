@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block auth %}
+<div class="auth-card">
+  <div class="auth-side">
+    <span class="brand-logo lg"><i class="bi bi-mortarboard-fill"></i></span>
+    <h2>Academic Early Warning</h2>
+    <p>Predict student performance with machine learning and prove every record is unchanged with Ethereum.</p>
+    <ul class="auth-points">
+      <li><i class="bi bi-graph-up-arrow"></i> Pass / Fail prediction</li>
+      <li><i class="bi bi-link-45deg"></i> Hashes stored on Sepolia</li>
+      <li><i class="bi bi-shield-check"></i> One-click integrity check</li>
+    </ul>
+  </div>
+  <div class="auth-form">
+    <h1 class="h4 mb-1">Welcome back</h1>
+    <p class="text-muted mb-4">Log in to your account</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label">Username</label>
+        <div class="input-icon"><i class="bi bi-person"></i><input name="username" class="form-control" required autofocus></div></div>
+      <div class="mb-4"><label class="form-label">Password</label>
+        <div class="input-icon"><i class="bi bi-lock"></i><input name="password" type="password" class="form-control" required></div></div>
+      <button class="btn btn-primary w-100 btn-lg">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{# Blockchain status badge. Usage: {% include '_status.html' with context %} after setting status #}
+{% set colours = {'local': 'secondary', 'pending': 'warning', 'confirmed': 'success', 'failed': 'danger', 'none': 'secondary'} %}
+{% set words = {'local': 'Saved locally', 'pending': 'Pending', 'confirmed': 'Confirmed on blockchain', 'failed': 'Transaction failed', 'none': 'Not on blockchain'} %}
+{% set icons = {'local': 'bi-hdd', 'pending': 'bi-hourglass-split', 'confirmed': 'bi-patch-check-fill', 'failed': 'bi-x-octagon-fill', 'none': 'bi-dash-circle'} %}
+<span class="status status-{{ colours.get(status, 'secondary') }}"><i class="bi {{ icons.get(status, 'bi-dash-circle') }}"></i> {{ words.get(status, status) }}</span>

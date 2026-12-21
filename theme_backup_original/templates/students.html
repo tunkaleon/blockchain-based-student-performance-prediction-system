@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="h3 mb-3">Students</h1>
+{% if current_user.role == 'lecturer' %}
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h6">Register a student</h2>
+  <form method="post" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><input name="student_number" class="form-control" placeholder="Student number, e.g. STU0001" required></div>
+    <div class="col-md-6"><input name="full_name" class="form-control" placeholder="Full name (fictional)" required></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100">Save student</button></div>
+  </form>
+</div></div>
+{% endif %}
+<form class="mb-3" method="get"><input name="q" value="{{ q }}" class="form-control" placeholder="Search by name or number"></form>
+<table class="table table-hover">
+  <thead><tr><th>Number</th><th>Name</th><th>Latest prediction</th><th>Student reference on blockchain</th></tr></thead>
+  <tbody>
+  {% for s in students %}
+  <tr>
+    <td>{{ s.student_number }}</td>
+    <td><a href="{{ url_for('main.student_detail', student_id=s.id) }}">{{ s.full_name }}</a></td>
+    <td>{% if s.latest_record %}<span class="badge text-bg-{{ 'danger' if s.latest_record.prediction == 'Fail' else 'success' }}">{{ s.latest_record.prediction }}</span>{% else %}-{% endif %}</td>
+    <td>{% set status = s.ref_tx_status %}{% include '_status.html' %}</td>
+  </tr>
+  {% else %}<tr><td colspan="4" class="text-muted">No students yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

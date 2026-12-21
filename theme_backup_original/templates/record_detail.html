@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="{{ url_for('main.student_detail', student_id=rec.student.id) }}">&larr; {{ rec.student.full_name }}</a>
+<h1 class="h3 mt-2">Prediction record v{{ rec.version }}</h1>
+<div class="row">
+  <div class="col-md-6">
+    <table class="table table-sm">
+      <tr><th>Attendance</th><td>{{ rec.attendance }}%</td></tr>
+      <tr><th>Assignment marks</th><td>{{ rec.assignment_marks }} / 20</td></tr>
+      <tr><th>CAT marks</th><td>{{ rec.cat_marks }} / 20</td></tr>
+      <tr><th>Previous exam marks</th><td>{{ rec.previous_exam_marks }} / 60</td></tr>
+      <tr><th>Prediction</th><td>{{ rec.prediction }} ({{ '%.0f'|format((rec.fail_probability or 0) * 100) }}% probability of failing)</td></tr>
+      <tr><th>Model version</th><td>{{ rec.model_version }}</td></tr>
+      <tr><th>Created (UTC)</th><td>{{ rec.created_at }}</td></tr>
+    </table>
+  </div>
+  <div class="col-md-6">
+    <table class="table table-sm">
+      <tr><th>Record ID</th><td class="mono small">{{ rec.record_id }}</td></tr>
+      <tr><th>Stored hash</th><td class="mono small">{{ rec.record_hash }}</td></tr>
+      {% if rec.previous_record_id %}<tr><th>Corrects record</th><td class="mono small">{{ rec.previous_record_id }}</td></tr>{% endif %}
+      <tr><th>Blockchain</th><td>{% set status = rec.tx_status %}{% include '_status.html' %}
+        {% if rec.tx_status == 'pending' %}<span class="js-poll" data-kind="record" data-id="{{ rec.id }}"></span>{% endif %}</td></tr>
+      {% if explorer %}<tr><th>Transaction</th><td class="small"><a href="{{ explorer }}" target="_blank" rel="noopener">{{ rec.tx_hash[:20] }}... on Etherscan</a></td></tr>{% endif %}
+    </table>
+    {% if current_user.role == 'lecturer' and rec.tx_status in ('local', 'failed') %}
+      <button class="btn btn-primary js-chain" data-kind="record" data-id="{{ rec.id }}"
+        {% if rec.student.ref_tx_status != 'confirmed' %}disabled{% endif %}>Register on blockchain</button>
+    {% endif %}
+    <form method="post" action="{{ url_for('main.verify_record', rec_id=rec.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-dark">Verify integrity</button>
+    </form>
+  </div>
+</div>
+
+{% if result %}
+<div class="alert alert-{{ 'success' if result.ok else 'danger' }} mt-3">
+  <strong>{{ result.message }}</strong>
+  <div class="mono small mt-2">Recomputed from database: {{ result.recomputed }}</div>
+  <div class="mono small">Registered on blockchain: {{ result.onchain or '-' }}</div>
+  <div class="small mt-2">A successful check proves the record is unchanged since registration, not that the original values were correct.</div>
+</div>
+{% endif %}
+
+{% if current_user.role == 'lecturer' and rec.tx_status == 'confirmed' %}
+<div class="card mt-4"><div class="card-body">
+  <h2 class="h6">Correct this record (creates version {{ rec.version + 1 }}; the original stays on the blockchain)</h2>
+  <form method="post" action="{{ url_for('main.correct_record', rec_id=rec.id) }}" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set defaults = {'attendance': rec.attendance, 'assignment_marks': rec.assignment_marks, 'cat_marks': rec.cat_marks, 'previous_exam_marks': rec.previous_exam_marks} %}
+    {% include '_marks_form.html' %}
+    <div class="col-12"><button class="btn btn-warning">Save corrected version</button></div>
+  </form>
+</div></div>
+{% endif %}
+{% endblock %}

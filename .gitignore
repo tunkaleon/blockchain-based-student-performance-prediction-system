@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+instance/
+*.db
+.venv/
+venv/
+.pytest_cache/
+env/
+env_settings.txt
+~$*
+Capstone_Step_by_Step_Guide.docx
